@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user skill levels and total XP",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "score": { "type": "number" },
+        "proficiency": { "type": "string" },
+        "language": { "type": "string" },
+        "currentGoal": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastUpdated": { "type": "string", "format": "date-time" },
+        "skillLevels": { 
+          "type": "object",
+          "description": "Dictionary of skill scores"
+        }
+      },
+      "required": ["uid", "xp", "level"]
+    },
+    "ChatSession": {
+      "title": "Mentor Chat Session",
+      "description": "Context-aware chat history",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": { "type": "string", "enum": ["user", "assistant"] },
+              "content": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SimulationTask": {
+      "title": "Real-world Simulation Task",
+      "description": "AI generated mission for simulation mode",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "in-progress", "completed"] },
+        "xpReward": { "type": "number" },
+        "difficulty": { "type": "string" }
+      }
+    },
+    "MemoryCommit": {
+      "title": "Braingit Commit",
+      "description": "A snapshot of the user's skill state",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "parentId": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "state": {
+          "type": "object",
+          "properties": {
+            "skills": { "type": "array", "items": { "$ref": "#/entities/Skill" } },
+            "xp": { "type": "number" },
+            "level": { "type": "number" },
+            "completedLessons": { "type": "array", "items": { "type": "string" } },
+            "performanceData": { "type": "array", "items": { "type": "object" } }
+          }
+        }
+      }
+    },
+    "MemoryBranch": {
+      "title": "Braingit Branch",
+      "description": "A pointer to a specific head commit",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "headCommitId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Skill": {
+      "title": "Skill",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "level": { "type": "number" },
+        "xp": { "type": "number" },
+        "dependencies": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Top-level user profiles"
+    },
+    "users/{userId}/chats/{chatId}": {
+      "schema": "ChatSession",
+      "description": "User specific chat sessions"
+    },
+    "users/{userId}/tasks/{taskId}": {
+      "schema": "SimulationTask",
+      "description": "User specific simulation tasks"
+    },
+    "users/{userId}/commits/{commitId}": {
+      "schema": "MemoryCommit",
+      "description": "Braingit history"
+    },
+    "users/{userId}/branches/{branchId}": {
+      "schema": "MemoryBranch",
+      "description": "User custom learning branches"
+    }
+  }
+}
