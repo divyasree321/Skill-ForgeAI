@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer } from 'recharts';
-import { Map, Target, Search, ArrowRight, Zap, Microscope } from 'lucide-react';
-import { apiService } from '../services/apiService';
+import { Map, Target, Search, ArrowRight, Zap, Microscope, AlertCircle } from 'lucide-react';
+import { geminiService } from '../services/geminiService';
 
 export const GapAnalyzer = ({ currentSkills }: { currentSkills: { name: string; score: number }[] }) => {
   const [role, setRole] = useState('');
@@ -13,7 +13,7 @@ export const GapAnalyzer = ({ currentSkills }: { currentSkills: { name: string; 
     setIsLoading(true);
     try {
       const skillsList = currentSkills.map(s => s.name);
-      const data = await apiService.analyzeGap(skillsList, role);
+      const data = await geminiService.analyzeGap(skillsList, role);
       setAnalysis(data);
     } catch (e) {
       console.error(e);

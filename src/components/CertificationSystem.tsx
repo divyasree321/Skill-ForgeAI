@@ -1,7 +1,6 @@
 
 import React from 'react';
-import { motion } from 'motion/react';
-import { Trophy, Download, Share2, ShieldCheck, Award } from 'lucide-react';
+import { Download, Share2, ShieldCheck, Award } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 
 import { TranslatableText } from './TranslatableText';

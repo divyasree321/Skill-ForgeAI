@@ -1,9 +1,8 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageSquare, Send, User, Bot, Star, Play, SkipForward, Cpu } from 'lucide-react';
+import { Send, User, Bot, Star, Play, Cpu } from 'lucide-react';
 import { geminiService } from '../services/geminiService';
-import { QuizQuestion } from '../types';
 
 import { TranslatableText } from './TranslatableText';
 
@@ -24,7 +23,6 @@ export const InterviewSimulator: React.FC<Props> = ({ goal, onFinish, selectedLa
   const [error, setError] = useState<string | null>(null);
   const [totalScore, setTotalScore] = useState(0);
   const [evaluations, setEvaluations] = useState<any[]>([]);
-  const [lastEval, setLastEval] = useState<any>(null);
 
   const startInterview = async () => {
     try {
@@ -78,7 +76,6 @@ export const InterviewSimulator: React.FC<Props> = ({ goal, onFinish, selectedLa
       const currentQuestion = questions[currentIdx];
       const evaluation = await geminiService.evaluateInterviewAnswer(currentQuestion, userMsg, goal, selectedLanguage);
       
-      setLastEval(evaluation);
       setTotalScore(prev => prev + evaluation.score);
       setEvaluations(prev => [...prev, evaluation]);
 
@@ -100,11 +97,6 @@ export const InterviewSimulator: React.FC<Props> = ({ goal, onFinish, selectedLa
         let difficultyInstruction = "maintain standard depth";
         if (evaluation.score < 5) difficultyInstruction = "provide a slightly easier, more foundational follow-up or simplify the next question";
         if (evaluation.score > 8) difficultyInstruction = "increase the technical depth and ask a more advanced version of the next question";
-
-        let feedbackText = `**Score: ${evaluation.score}/10**\n${evaluation.feedback}`;
-        if (evaluation.missingPoints && evaluation.missingPoints.length > 0) {
-          feedbackText += `\n\n**Points missed:** ${evaluation.missingPoints.join(', ')}`;
-        }
 
         nextContent = await geminiService.chat(
           `Candidate Score: ${evaluation.score}/10. Feedback: ${evaluation.feedback}. Missing Points: ${evaluation.missingPoints.join(', ')}.

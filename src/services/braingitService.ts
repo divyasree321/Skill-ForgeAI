@@ -1,6 +1,6 @@
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, query, orderBy, limit, serverTimestamp } from 'firebase/firestore';
-import { MemoryCommit, MemoryBranch, Skill } from "../types";
+import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { MemoryCommit, MemoryBranch } from "../types";
 
 export const braingitService = {
   async getCommits(userId: string): Promise<MemoryCommit[]> {
@@ -68,7 +68,7 @@ export const braingitService = {
       // Update current branch head
       const branches = await this.getBranches(userId);
       const currentBranchName = localStorage.getItem(`braingit_${userId}_current_branch`) || 'main';
-      let branch = branches.find(b => b.name === currentBranchName);
+      const branch = branches.find(b => b.name === currentBranchName);
       
       const branchPath = `users/${userId}/branches`;
       if (branch) {

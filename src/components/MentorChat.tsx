@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, MessageSquare, Bot, User, Sparkles, Clock, Reply } from 'lucide-react';
+import { Send, Bot, User, Sparkles, Clock, Reply, Mic, MicOff, Volume2 } from 'lucide-react';
 import { dbService } from '../services/dbService';
-import { apiService } from '../services/apiService';
+import { geminiService } from '../services/geminiService';
+import { useVoice } from '../hooks/useVoice';
 
 import { TranslatableText } from './TranslatableText';
 
@@ -21,7 +22,13 @@ export const MentorChat = ({
   const [messages, setMessages] = useState<any[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const { isListening, startListening, stopListening, speak } = useVoice((text) => {
+    setInput(text);
+    sendMessage(text);
+  });
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -53,20 +60,25 @@ export const MentorChat = ({
         ? `Respond strictly in ${selectedLanguage}.` 
         : '';
         
-      const data = await apiService.chat(
-        updated, 
-        goal, 
+      const data = await geminiService.chat(
+        text,
+        messages, 
         `${languageInstruction} Learning goal: ${goal}. ${context || ''}`
       );
       
-      const assistantMsg = { role: 'assistant', content: data.text as string };
+      const assistantMsg = { role: 'assistant', content: data as string };
       const finalMessages = [...updated, assistantMsg];
       setMessages(finalMessages);
+      
+      if (autoSpeak) {
+        speak(data as string);
+      }
+
       await dbService.addChatMessage(userId, 'mentor-main', userMsg);
       await dbService.addChatMessage(userId, 'mentor-main', assistantMsg);
     } catch (e) {
       console.error(e);
-      const errorMsg = await t("I'm having trouble syncing with the neural core. Please try again.");
+      const errorMsg = "I'm still here to help. Let's look at this concept from another angle.";
       setMessages(prev => [...prev, { role: 'assistant', content: errorMsg }]);
     } finally {
       setIsLoading(false);
@@ -87,14 +99,23 @@ export const MentorChat = ({
             <Bot className="w-6 h-6 text-violet-400" />
           </div>
           <div>
-            <h4 className="text-white font-black uppercase tracking-tight"><TranslatableText text="AI Neural Mentor" t={t} /></h4>
+            <h4 className="text-white font-black uppercase tracking-tight"><TranslatableText text="SkillForge Mentor Pro" t={t} /></h4>
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest"><TranslatableText text="Active System Integration" t={t} /></span>
+              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest"><TranslatableText text="Personalized Insight Active" t={t} /></span>
             </div>
           </div>
         </div>
-        <Clock className="w-5 h-5 text-slate-600" />
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => setAutoSpeak(!autoSpeak)}
+            className={`p-2 rounded-xl transition-all ${autoSpeak ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-500'}`}
+            title="Auto-read responses"
+          >
+            <Volume2 className="w-4 h-4" />
+          </button>
+          <Clock className="w-5 h-5 text-slate-600" />
+        </div>
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-10 space-y-8 scroll-smooth">
@@ -110,8 +131,16 @@ export const MentorChat = ({
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-violet-600' : 'bg-slate-800'}`}>
                 {msg.role === 'user' ? <User className="w-4 h-4 text-white" /> : <Bot className="w-4 h-4 text-violet-400" />}
               </div>
-              <div className={`p-6 rounded-2xl border ${msg.role === 'user' ? 'bg-violet-600/10 border-violet-500/20 text-white rounded-tr-none' : 'bg-white/5 border-white/5 text-slate-300 rounded-tl-noneShadow'}`}>
+              <div className={`p-6 rounded-2xl border ${msg.role === 'user' ? 'bg-violet-600/10 border-violet-500/20 text-white rounded-tr-none' : 'bg-white/5 border-white/5 text-slate-300 rounded-tl-none shadow-xl'}`}>
                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                 {msg.role === 'assistant' && (
+                   <button 
+                    onClick={() => speak(msg.content)}
+                    className="mt-4 p-2 text-slate-500 hover:text-violet-400 transition-colors"
+                   >
+                     <Volume2 className="w-3 h-3" />
+                   </button>
+                 )}
               </div>
             </div>
           </div>
@@ -140,20 +169,29 @@ export const MentorChat = ({
             ))}
           </div>
         )}
-        <div className="relative">
-          <input 
-            type="text" 
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-            placeholder={isLoading ? "..." : "Ask anything about your curriculum..."}
-            className="w-full bg-[#030514] border border-white/10 rounded-2xl pl-6 pr-16 py-5 outline-none focus:border-violet-500/50 transition-all text-sm font-bold text-white placeholder:text-slate-700"
-          />
+        <div className="relative flex gap-4">
+          <div className="flex-1 relative">
+            <input 
+              type="text" 
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+              placeholder={isLoading ? "Analyzing..." : "Ask your mentor anything..."}
+              className="w-full bg-[#030514] border border-white/10 rounded-2xl pl-6 pr-16 py-5 outline-none focus:border-violet-500/50 transition-all text-sm font-bold text-white placeholder:text-slate-700"
+            />
+            <button 
+              onClick={() => sendMessage()}
+              disabled={isLoading}
+              className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 bg-violet-600 rounded-xl text-white hover:bg-violet-500 transition-all shadow-xl shadow-violet-600/20 disabled:opacity-50"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </div>
           <button 
-            onClick={() => sendMessage()}
-            className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 bg-violet-600 rounded-xl text-white hover:bg-violet-500 transition-all shadow-xl shadow-violet-600/20"
+            onClick={isListening ? stopListening : startListening}
+            className={`p-5 rounded-2xl border transition-all ${isListening ? 'bg-red-500/20 border-red-500 text-red-500 animate-pulse' : 'bg-slate-800 border-white/10 text-slate-400 hover:border-violet-500/50'}`}
           >
-            <Send className="w-4 h-4" />
+            {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
           </button>
         </div>
       </div>

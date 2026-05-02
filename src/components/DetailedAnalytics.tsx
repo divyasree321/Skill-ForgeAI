@@ -2,8 +2,6 @@
 import React from 'react';
 import { Card } from './ui/Card';
 import { 
-  LineChart, 
-  Line, 
   XAxis, 
   YAxis, 
   CartesianGrid, 

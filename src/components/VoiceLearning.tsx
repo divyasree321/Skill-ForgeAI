@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, Volume2, Activity, Play, Square, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mic, Activity, Play, Square, CheckCircle2 } from 'lucide-react';
 
 interface VoiceLearningProps {
   onFeedback: (text: string) => void;

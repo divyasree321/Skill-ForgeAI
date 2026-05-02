@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  BarChart3, CheckCircle2, LayoutDashboard, BookOpen, MessageSquare, 
-  Trophy, ChevronRight, Sparkles, Flame, AlertCircle, Clock, Zap, 
-  TrendingUp, Brain, Microscope, Construction, Search, Bell, Mic, 
-  PieChart, Send, Volume2, User as UserIcon, ChevronDown, Check, Activity, Target,
-  Cpu, Code, Rocket, Lightbulb, Map, FastForward, Lock, FileText, Bot, Briefcase,
-  BrainCircuit, X, MessageCircle, ArrowRight, Settings, Timer,
-  GitBranch, GitCommit, GitMerge, RotateCcw, Award, Terminal, LogOut
+  CheckCircle2, LayoutDashboard, BookOpen, MessageSquare, 
+  Trophy, Sparkles, Flame, AlertCircle, Clock, Zap, 
+  Brain, Search, 
+  User as UserIcon, Activity, Target,
+  Cpu, Code, Rocket, Lightbulb, Map, FileText, Bot, Briefcase,
+  BrainCircuit, X, ArrowRight, Settings,
+  GitBranch, LogOut, TrendingUp
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { geminiService } from './services/geminiService';
@@ -16,24 +16,18 @@ import {
   Skill, Roadmap, Lesson, QuizQuestion, 
   AgentType, AgentTrace, MemoryCommit, MemoryBranch 
 } from './types';
-import { VoiceLearning } from './components/VoiceLearning';
-import { SimulationMode } from './components/SimulationMode';
 import { DetailedAnalytics } from './components/DetailedAnalytics';
 import { ResumeBuilder } from './components/ResumeBuilder';
 import { InterviewSimulator } from './components/InterviewSimulator';
 import { CertificationSystem } from './components/CertificationSystem';
 import { BraingitGraph } from './components/BraingitGraph';
 import { MentorChat } from './components/MentorChat';
-import { GapAnalyzer } from './components/GapAnalyzer';
 import { Login } from './components/Login';
 
 import { Card } from './components/ui/Card';
 import { auth, db, handleFirestoreError, OperationType } from './lib/firebase';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
-import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
-import { dbService } from './services/dbService';
-import { apiService } from './services/apiService';
-
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useTranslate } from './hooks/useTranslate';
 import { TranslatableText } from './components/TranslatableText';
 
@@ -97,12 +91,12 @@ const QuotaBanner = ({ active, t }: { active: boolean, t: any }) => (
   </AnimatePresence>
 );
 
-const StatCard = ({ title, value, sub, icon: Icon, color = "violet", t }: any) => (
+const StatCard = ({ title, value, sub, icon: Icon, t }: any) => (
   <div className="bg-slate-900/80 border border-white/5 rounded-3xl p-6 relative overflow-hidden group">
-    <div className={`absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity bg-gradient-to-br from-violet-500 to-transparent rounded-full -mr-10 -mt-10`} />
+    <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity bg-gradient-to-br from-violet-500 to-transparent rounded-full -mr-10 -mt-10" />
     <div className="flex justify-between items-start mb-4 relative">
-      <div className={`p-2 rounded-xl bg-violet-500/10 border border-violet-500/20`}>
-        <Icon className={`w-5 h-5 text-violet-400`} />
+      <div className="p-2 rounded-xl bg-violet-500/10 border border-violet-500/20">
+        <Icon className="w-5 h-5 text-violet-400" />
       </div>
       {sub && <span className="text-[9px] font-black text-emerald-400 whitespace-nowrap uppercase tracking-tighter">{t ? <TranslatableText text={sub} t={t} /> : sub}</span>}
     </div>
@@ -131,232 +125,9 @@ const AgentReasoning = ({ logs, t }: { logs: AgentTrace[], t: any }) => (
   </Card>
 );
 
-const ProjectView = ({ project, onSubmit, isLoading, t }: any) => {
-  const [approach, setApproach] = React.useState('');
 
-  return (
-    <div className="max-w-4xl mx-auto space-y-12 py-10 animate-in slide-in-from-bottom-8 duration-700">
-      <div className="text-center space-y-6">
-        <div className="w-24 h-24 rounded-[40px] bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto shadow-2xl shadow-emerald-500/10">
-          <Rocket className="w-12 h-12 text-emerald-400" />
-        </div>
-        <h2 className="text-6xl font-black italic text-white tracking-tighter uppercase leading-none"><TranslatableText text="Capstone Build" t={t} /></h2>
-        <p className="text-slate-500 font-bold uppercase tracking-[0.4em] text-[10px]"><TranslatableText text="Real-World Technical Demonstration" t={t} /></p>
-      </div>
 
-      <Card className="p-16 space-y-10 bg-gradient-to-br from-slate-900 to-black relative">
-         <div className="space-y-4">
-            <h3 className="text-4xl font-black text-white italic uppercase tracking-tighter"><TranslatableText text={project.title} t={t} /></h3>
-            <p className="text-slate-400 text-lg leading-relaxed"><TranslatableText text={project.description} t={t} /></p>
-         </div>
 
-         <div className="space-y-6">
-            <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest"><TranslatableText text="Build Requirements" t={t} /></p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {project.requirements.map((req: string, i: number) => (
-                <div key={i} className="flex items-center gap-4 p-5 bg-white/5 rounded-2xl border border-white/5">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                  <span className="text-sm font-bold text-slate-300"><TranslatableText text={req} t={t} /></span>
-                </div>
-              ))}
-            </div>
-         </div>
-
-         <div className="pt-10 space-y-6">
-            <textarea 
-              value={approach}
-              onChange={(e) => setApproach(e.target.value)}
-              placeholder="Describe your architectural approach and implementation details..."
-              className="w-full min-h-[300px] bg-black/50 border border-white/10 rounded-[40px] p-10 outline-none focus:border-emerald-500/50 text-slate-300 font-bold transition-all"
-            />
-            {project.feedback && (
-              <div className={`p-8 border rounded-3xl space-y-2 ${project.submissionStatus === 'approved' ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-red-500/5 border-red-500/20'}`}>
-                <p className={`text-[10px] font-black uppercase tracking-widest ${project.submissionStatus === 'approved' ? 'text-emerald-400' : 'text-red-400'}`}>
-                  <TranslatableText text="Audit Feedback" t={t} />
-                </p>
-                <p className="text-slate-300 text-sm italic italic leading-relaxed">" <TranslatableText text={project.feedback} t={t} /> "</p>
-              </div>
-            )}
-            <button 
-              onClick={() => onSubmit(approach)}
-              disabled={isLoading || approach.length < 20}
-              className="w-full py-8 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-30 text-white rounded-[40px] font-black text-3xl transition-all shadow-2xl shadow-emerald-600/20 flex items-center justify-center gap-4"
-            >
-              {isLoading ? <Clock className="animate-spin w-8 h-8" /> : <Rocket className="w-8 h-8" />}
-              {isLoading ? <TranslatableText text="Reviewing Project..." t={t} /> : <TranslatableText text="Submit Project for Review" t={t} />}
-            </button>
-         </div>
-      </Card>
-    </div>
-  );
-};
-
-const EmptyState = ({ message, onAction, t }: { message: string, onAction: () => void, t: any }) => (
-  <div className="flex flex-col items-center justify-center p-20 text-center space-y-8 min-h-[600px]">
-    <div className="w-32 h-32 rounded-[40px] bg-slate-900 flex items-center justify-center border border-white/5 shadow-2xl relative">
-        <Trophy className="w-12 h-12 text-slate-800 animate-pulse" />
-       <div className="absolute inset-0 bg-violet-600/5 blur-3xl animate-pulse" />
-    </div>
-    <div className="space-y-4">
-      <h3 className="text-4xl font-black italic text-white uppercase tracking-tighter"><TranslatableText text="System Idle" t={t} /></h3>
-      <p className="max-w-md text-slate-400 text-lg leading-relaxed"><TranslatableText text={message} t={t} /></p>
-    </div>
-    <button onClick={onAction} className="px-12 py-5 bg-violet-600 hover:bg-violet-500 text-white font-black uppercase tracking-widest rounded-2xl transition-all hover:scale-105 active:scale-95 shadow-2xl shadow-violet-600/20">
-      <TranslatableText text="Return to Dashboard" t={t} />
-    </button>
-  </div>
-);
-
-const CoachAdviceView = ({ progress, goal, weakAreas, t }: any) => {
-  const suggestions = [
-    { type: 'Learning Hint', content: "You're just starting. Try completing more lessons to build a solid foundation." },
-    { type: 'Progress Insight', content: "Your understanding is stabilizing. Focus on practice projects to reinforce skills." },
-    { type: 'Mastery Achieved', content: "Excellent work! You've mastered the core concepts. Time for the final project." }
-  ];
-
-  const active = progress < 30 ? suggestions[0] : progress < 80 ? suggestions[1] : suggestions[2];
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-12 py-10 animate-in slide-in-from-left-6 duration-700">
-       <div className="flex items-center gap-6">
-          <div className="w-16 h-16 rounded-[24px] bg-white/5 flex items-center justify-center border border-white/5">
-             <MessageSquare className="w-8 h-8 text-violet-400" />
-          </div>
-          <h2 className="text-4xl font-black italic text-white tracking-tighter uppercase"><TranslatableText text="AI Mentor Sync" t={t} /></h2>
-       </div>
-
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-          <Card className="p-12 space-y-8 col-span-1 bg-gradient-to-br from-violet-600/10 to-transparent border-violet-500/20">
-             <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest w-fit ${active.type.includes('Alert') ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
-                <TranslatableText text={active.type} t={t} />
-             </div>
-             <h3 className="text-4xl font-black text-white italic tracking-tighter uppercase leading-none">
-                <TranslatableText text="Mastery Insight for" t={t} /> <br/> {goal || 'undefined'}
-             </h3>
-             <p className="text-xl text-slate-300 font-bold leading-relaxed italic">
-                " <TranslatableText text={active.content} t={t} /> "
-             </p>
-             
-             {weakAreas.length > 0 && (
-               <div className="pt-6 space-y-3">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest"><TranslatableText text="Correction Targets" t={t} /></p>
-                  <div className="flex gap-2 flex-wrap">
-                     {weakAreas.map((area: string, i: number) => (
-                       <span key={i} className="px-3 py-1 bg-red-400/5 border border-red-400/10 text-red-300 text-[10px] font-bold rounded-lg italic"><TranslatableText text={area} t={t} /></span>
-                     ))}
-                  </div>
-               </div>
-             )}
-          </Card>
-
-          <div className="space-y-6">
-             <h4 className="text-[10px] font-black text-slate-600 uppercase tracking-[0.3em] pl-2"><TranslatableText text="Learning Performance" t={t} /></h4>
-             {[
-               { icon: Zap, label: 'Learning Speed', value: progress > 50 ? 'Excellent' : 'Steady' },
-               { icon: Target, label: 'Accuracy Rating', value: 'High' },
-               { icon: Brain, label: 'Material Retention', value: '88% Estimated' }
-             ].map((item, i) => (
-               <Card key={i} className="p-6 flex items-center gap-6 hover:bg-white/5 transition-all">
-                  <div className="p-3 bg-white/5 rounded-2xl text-violet-400">
-                    <item.icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-black text-white uppercase tracking-tighter"><TranslatableText text={item.label} t={t} /></p>
-                    <p className="text-[10px] font-bold text-slate-500"><TranslatableText text={item.value} t={t} /></p>
-                  </div>
-               </Card>
-             ))}
-          </div>
-       </div>
-    </div>
-  );
-};
-
-const EvaluationView = ({ learningData, result, correctCount, totalQuestions, onSubmit, onReset, selectedAnswers, onSelectAnswer, feedback, isLoading, t }: any) => (
-  <div className="max-w-4xl mx-auto space-y-12 py-10 animate-in zoom-in-95 duration-500">
-    <div className="text-center space-y-6">
-      <div className="w-20 h-20 rounded-full bg-violet-600/10 border border-violet-500/20 flex items-center justify-center mx-auto">
-        <Microscope className="w-10 h-10 text-violet-400" />
-      </div>
-      <h2 className="text-5xl font-black italic text-white tracking-tighter uppercase"><TranslatableText text="Final Assessment" t={t} /></h2>
-      <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]"><TranslatableText text="Verify your subject mastery" t={t} /></p>
-    </div>
-
-    {isLoading ? (
-      <Card className="p-20 text-center space-y-6 bg-slate-900 animate-pulse">
-        <Microscope className="w-12 h-12 text-violet-500 mx-auto animate-bounce" />
-        <p className="text-violet-400 font-black uppercase tracking-widest text-[10px]"><TranslatableText text="Architecting Audit Protocol..." t={t} /></p>
-      </Card>
-    ) : result !== null ? (
-      <Card className="p-16 text-center space-y-10 bg-gradient-to-tr from-emerald-500/10 to-transparent border-emerald-500/20 rounded-[50px]">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring' }}>
-          <Trophy className="w-32 h-32 text-emerald-500 mx-auto drop-shadow-[0_0_30px_rgba(16,185,129,0.4)]" />
-        </motion.div>
-        <div className="space-y-4">
-          <h3 className="text-5xl font-black text-white italic tracking-tighter uppercase"><TranslatableText text="Assessment Passed" t={t} /></h3>
-          <p className="text-slate-400 font-medium italic"><TranslatableText text="Your knowledge of this skill has been successfully verified." t={t} /></p>
-        </div>
-        <div className="grid grid-cols-2 gap-8 max-w-md mx-auto">
-           <div className="p-8 bg-black/40 rounded-3xl border border-white/5">
-              <p className="text-4xl font-black text-emerald-400">{result}% <TranslatableText text="Accuracy" t={t} /></p>
-              <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest"><TranslatableText text="Neural Assessment Score" t={t} /></p>
-           </div>
-           <div className="p-8 bg-black/40 rounded-3xl border border-white/5">
-              <p className="text-4xl font-black text-violet-400">+{Math.round(correctCount * 150)} pts</p>
-              <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest"><TranslatableText text="Mastery Multiplier" t={t} /></p>
-           </div>
-        </div>
-        <div className="space-y-6 max-w-2xl mx-auto text-left">
-           {feedback && feedback.map((f: string, i: number) => (
-             <div key={i} className="p-6 bg-white/5 rounded-2xl border border-white/5">
-                <p className="text-[10px] font-black text-violet-400 uppercase tracking-widest mb-2 font-mono"><TranslatableText text="Feedback Line" t={t} /> {i + 1}</p>
-                <p className="text-slate-300 text-sm italic italic leading-relaxed">" <TranslatableText text={f} t={t} /> "</p>
-             </div>
-           ))}
-        </div>
-        <button onClick={onReset} className="px-16 py-6 bg-white hover:bg-slate-200 text-black font-black uppercase tracking-widest rounded-3xl transition-all active:scale-95 shadow-2xl"><TranslatableText text="Return to Dashboard" t={t} /></button>
-      </Card>
-    ) : (
-      <div className="space-y-8">
-        {learningData?.evaluation?.map((ev: any, idx: number) => (
-          <Card key={ev.id} className="p-12 space-y-12 bg-[#080b26] border-white/5">
-             <div className="space-y-4">
-                <span className="text-[10px] font-black text-violet-500 uppercase tracking-[0.4em] font-mono"><TranslatableText text="Question" t={t} /> {idx + 1}</span>
-                <h4 className="text-3xl font-black text-white italic leading-tight"><TranslatableText text={ev.question} t={t} /></h4>
-             </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {ev.options?.map((opt: string, i: number) => (
-                  <button 
-                    key={i} 
-                    onClick={() => onSelectAnswer(idx, opt)}
-                    className={`flex justify-between items-center p-8 bg-white/2 border-2 rounded-[32px] transition-all group text-left ${
-                      selectedAnswers[idx] === opt 
-                      ? 'border-violet-500 bg-violet-600/10' 
-                      : 'border-white/10 hover:border-violet-500/40 hover:bg-white/5'
-                    }`}
-                  >
-                     <span className={`font-black uppercase text-xs tracking-tighter max-w-[200px] ${
-                        selectedAnswers[idx] === opt ? 'text-white' : 'text-slate-300'
-                     }`}><TranslatableText text={opt} t={t} /></span>
-                  </button>
-                ))}
-             </div>
-          </Card>
-        ))}
-        
-        <div className="pt-10">
-          <button 
-            onClick={onSubmit}
-            disabled={Object.keys(selectedAnswers).length < (learningData?.evaluation?.length || 0)}
-            className="w-full bg-violet-600 hover:bg-violet-500 disabled:opacity-30 disabled:scale-100 text-white py-8 rounded-[40px] font-black text-3xl transition-all shadow-2xl shadow-violet-600/30 active:scale-95"
-          >
-            <TranslatableText text="Submit Final Assessment" t={t} />
-          </button>
-        </div>
-      </div>
-    )}
-  </div>
-);
 
 const ThinkingOverlay = ({ agent, intent, t }: any) => (
   <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#030514]/90 backdrop-blur-3xl animate-in fade-in duration-500">
@@ -381,7 +152,7 @@ const ThinkingOverlay = ({ agent, intent, t }: any) => (
   </div>
 );
 
-const ChatAssistant = ({ userId, goal, context, selectedLanguage = 'English' }: any) => {
+const ChatAssistant = ({ context, selectedLanguage = 'English' }: any) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<any[]>([]);
   const [input, setInput] = useState('');
@@ -400,9 +171,9 @@ const ChatAssistant = ({ userId, goal, context, selectedLanguage = 'English' }: 
     setIsLoading(true);
 
     try {
-      const response = await apiService.chat([...messages, userMsg], goal, `${context}. Respond in ${selectedLanguage}.`);
-      setMessages(prev => [...prev, { role: 'model', content: response.text }]);
-    } catch (e) {
+      const response = await geminiService.chat(input, messages, `${context}. Respond in ${selectedLanguage}.`);
+      setMessages(prev => [...prev, { role: 'model', content: response }]);
+    } catch {
       setMessages(prev => [...prev, { role: 'model', content: selectedLanguage === 'English' ? "Neural sync interrupted. Retrying link..." : `The system is having trouble in ${selectedLanguage}.` }]);
     } finally {
       setIsLoading(false);
@@ -733,146 +504,7 @@ const DashboardView = ({
   </div>
 );
 
-const InterviewView = ({ interviewData, onSubmit, isLoading }: any) => {
-  const [answers, setAnswers] = React.useState<any>({});
-  const [evaluation, setEvaluation] = React.useState<any>(null);
 
-  const handleSubmit = async () => {
-    // Evaluation logic for interview
-    setEvaluation({
-      overall: "Excellent",
-      points: [
-        "Strong technical foundation shown in technical responses.",
-        "Clarity and confidence in explaining architectural choices.",
-        "Good alignment with professional standards."
-      ],
-      improvement: "Consider deepening knowledge of low-level optimization for more complex scenarios."
-    });
-  };
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-12 py-10 animate-in slide-in-from-right-8 duration-700">
-      <div className="text-center space-y-6">
-        <div className="w-24 h-24 rounded-[40px] bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto">
-          <Briefcase className="w-12 h-12 text-indigo-400" />
-        </div>
-        <h2 className="text-6xl font-black italic text-white tracking-tighter uppercase leading-none">Career Simulator</h2>
-        <p className="text-slate-500 font-bold uppercase tracking-[0.4em] text-[10px]">Professional Technical Interview</p>
-      </div>
-
-      {!evaluation ? (
-        <Card className="p-16 space-y-10 bg-[#0a0c24]">
-          {interviewData?.questions.map((q: any, i: number) => (
-            <div key={q.id} className="space-y-6">
-              <div className="flex items-center gap-4">
-                <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${q.type === 'HR' ? 'bg-indigo-500/20 text-indigo-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
-                  {q.type} Assessment
-                </span>
-                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Question {i + 1}</span>
-              </div>
-              <h4 className="text-2xl font-black text-white italic leading-tight">{q.question}</h4>
-              <textarea 
-                value={answers[q.id] || ''}
-                onChange={(e) => setAnswers({...answers, [q.id]: e.target.value})}
-                placeholder="Compose your professional response..."
-                className="w-full min-h-[150px] bg-black/40 border border-white/5 rounded-3xl p-8 outline-none focus:border-indigo-500/50 text-slate-300 font-medium transition-all"
-              />
-            </div>
-          ))}
-          <button 
-            onClick={handleSubmit}
-            className="w-full py-8 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[40px] font-black text-3xl transition-all shadow-2xl shadow-indigo-600/30"
-          >
-            Submit for Professional Audit
-          </button>
-        </Card>
-      ) : (
-        <Card className="p-16 space-y-10 bg-gradient-to-br from-emerald-500/5 to-transparent border-emerald-500/20">
-          <div className="space-y-4 text-center">
-            <Trophy className="w-20 h-20 text-emerald-500 mx-auto mb-6" />
-            <h3 className="text-5xl font-black text-white italic tracking-tighter uppercase">Interview Audit Complete</h3>
-            <p className="text-emerald-400 font-black uppercase text-[10px] tracking-widest">Status: {evaluation.overall}</p>
-          </div>
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Strengths Identified</p>
-              <div className="grid gap-4">
-                {evaluation.points.map((p: string, i: number) => (
-                  <div key={i} className="flex gap-4 p-5 bg-white/5 rounded-2xl border border-white/5">
-                    <Check className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <p className="text-sm font-bold text-slate-300">{p}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="p-8 bg-indigo-500/5 border border-indigo-500/20 rounded-3xl space-y-2">
-              <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Growth Recommendation</p>
-              <p className="text-slate-300 text-sm italic italic leading-relaxed">"{evaluation.improvement}"</p>
-            </div>
-          </div>
-          <button onClick={() => setEvaluation(null)} className="w-full py-6 bg-white text-black font-black uppercase tracking-widest rounded-3xl shadow-2xl">Restart Simulator</button>
-        </Card>
-      )}
-    </div>
-  );
-};
-
-const CertificationView = ({ data, goal }: any) => (
-  <div className="max-w-4xl mx-auto py-10 animate-in zoom-in-95 duration-1000">
-    <div className="bg-[#0a0c24] border-[20px] border-[#1a1c3a] p-24 rounded-[60px] shadow-[0_50px_100px_rgba(0,0,0,0.5)] relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-violet-600/5 to-emerald-500/5 pointer-events-none" />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-violet-600/5 blur-[150px] rounded-full -translate-y-1/2 pointer-events-none" />
-      
-      <div className="relative z-10 text-center space-y-12">
-        <div className="w-32 h-32 rounded-full border-4 border-violet-500/30 flex items-center justify-center mx-auto opacity-50 mb-10">
-           <Zap className="w-16 h-16 text-violet-400" />
-        </div>
-
-        <div className="space-y-4">
-          <p className="text-violet-500 font-black uppercase tracking-[0.6em] text-xs">Official Certification of Mastery</p>
-          <h2 className="text-7xl font-black italic text-white tracking-tighter uppercase leading-none">SKILLFORGE ACADEMY</h2>
-        </div>
-
-        <div className="h-px w-32 bg-slate-800 mx-auto" />
-
-        <div className="space-y-6">
-          <p className="text-slate-500 font-bold italic text-lg uppercase tracking-widest">This certifies that</p>
-          <h3 className="text-6xl font-black text-white italic tracking-tighter border-b-4 border-violet-500/20 inline-block px-10 pb-4">{data.name}</h3>
-        </div>
-
-        <div className="space-y-6">
-          <p className="text-slate-400 text-xl font-medium leading-relaxed italic max-w-2xl mx-auto">
-            "Has demonstrated profound expertise and technical proficiency in the domain of <span className="text-violet-400 font-black uppercase">{goal}</span>, successfully completing the neural learning vector with exceptional performance."
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-10 pt-12 border-t border-white/5">
-           <div className="space-y-1 text-left">
-              <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest">Achievement Rating</p>
-              <p className="text-xl font-black text-emerald-400 uppercase italic">Elite Grade</p>
-           </div>
-           <div className="space-y-1">
-              <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest">Certification Hash</p>
-              <p className="text-[10px] font-mono text-slate-500 uppercase">{data.certificateId || 'SF-XXXX-XXXX'}</p>
-           </div>
-           <div className="space-y-1 text-right">
-              <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest">Issuing Protocol</p>
-              <p className="text-xl font-black text-violet-400 uppercase italic">SkillForge v2.5</p>
-           </div>
-        </div>
-
-        <div className="pt-10 flex justify-center gap-1">
-           {[...Array(5)].map((_, i) => <CheckCircle2 key={i} className="w-4 h-4 text-violet-500/20" />)}
-        </div>
-      </div>
-    </div>
-    
-    <div className="mt-12 flex justify-center gap-6">
-       <button className="px-10 py-5 bg-white text-black font-black uppercase tracking-widest rounded-2xl shadow-2xl transition-all hover:scale-105 active:scale-95">Download PDF</button>
-       <button className="px-10 py-5 bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest rounded-2xl hover:bg-white/10 transition-all">Verify on Neural-Link</button>
-    </div>
-  </div>
-);
 
 // --- 2. Study Plan View (The Learning Loop) ---
 const LessonView = ({ lesson, onComplete, isLoading, t }: any) => {
@@ -1139,7 +771,7 @@ export default function App() {
   // Progress & Stats
   const [xp, setXp] = useState(0);
   const [level, setLevel] = useState(1);
-  const [streak, setStreak] = useState(0);
+  const [streak] = useState(0);
   const [score, setScore] = useState(0);
   const [sessionTime, setSessionTime] = useState(0);
   const [lastActivity, setLastActivity] = useState(Date.now());
@@ -1154,12 +786,12 @@ export default function App() {
   const [isSystemLoading, setIsSystemLoading] = useState(false);
   const [lastEvaluation, setLastEvaluation] = useState<any | null>(null);
   const [agentLogs, setAgentLogs] = useState<AgentTrace[]>([]);
-  const [activeAgent, setActiveAgent] = useState<AgentType>('System');
+  const [, setActiveAgent] = useState<AgentType>('System');
   const [agentIntent, setAgentIntent] = useState('System ready. Enter a topic to begin.');
   const [isAutonomous, setIsAutonomous] = useState(true);
-  const [performance, setPerformance] = useState<any>({ accuracy: 0, speed: 'calculating', weakTopics: [] });
-  const [userProfile, setUserProfile] = useState<any>({ strengths: [], weaknesses: [], learningSpeed: 'normal' });
+  const [performance, setPerformance] = useState<any>({ accuracy: 0, speed: 'calculating', weakTopics: [], strengths: [] });
   const [aiDecision, setAiDecision] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<any>({ weaknesses: [], strengths: [], learningSpeed: 'Steady' });
   
   // Memory States
   const [commits, setCommits] = useState<MemoryCommit[]>([]);
@@ -1338,7 +970,7 @@ export default function App() {
       if (roadmapData.phases[0]?.modules[0]) {
         loadModule(roadmapData.phases[0].modules[0]);
       }
-    } catch (err) {
+    } catch {
       addLog('System', 'Connection error. Please try again.');
     } finally {
       setIsSystemLoading(false);
@@ -1352,9 +984,11 @@ export default function App() {
     addLog('Tutor', `Preparing study materials for: ${mod.title}`);
     try {
       const memory = await braingitService.getCurrentState(user.uid);
-      const lesson = await geminiService.generateLesson(mod.title, goal, JSON.stringify(memory), selectedLanguage);
+      const lesson = await geminiService.generateLesson(mod.title, goal, userLevel, JSON.stringify(memory), selectedLanguage);
       setCurrentLesson(lesson);
       setActiveTab('study');
+    } catch {
+      addLog('Error', 'Failed to synchronize with learning core. Attempting fallback...');
     } finally {
       setIsSystemLoading(false);
     }
@@ -1544,7 +1178,7 @@ export default function App() {
   }, [user]);
 
   const [finalTask, setFinalTask] = useState<any | null>(null);
-  const [projectSubmission, setProjectSubmission] = useState('');
+  const [projectSubmission] = useState('');
   const [finalFeedback, setFinalFeedback] = useState<any | null>(null);
 
 
@@ -1568,32 +1202,42 @@ export default function App() {
       setStatus('idle');
       setRoadmap(null);
       setGoal('');
-    } catch (err) {
-      console.error("Logout failed:", err);
+    } catch {
+      console.error("Logout failed");
     }
   };
 
   const renderView = () => {
     const weakAreas = skills.filter(s => s.level > 0 && s.level < 40).map(s => s.name);
     const mistakesItems = detectWeakAreas();
+    const learningData = roadmap ? { goal, subSkills: skills.map(s => s.name), modules: roadmap.phases.flatMap(p => p.modules) } : null;
 
     switch(activeTab) {
-      case 'dashboard': return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          <div className="lg:col-span-8">
-                <DashboardView 
-                  goal={goal} setGoal={setGoal} learningData={roadmap ? { goal, subSkills: skills.map(s => s.name), modules: roadmap.phases.flatMap(p => p.modules) } : null} score={score} 
-                  progress={score > 0 ? Math.min(100, Math.floor(score / 50)) : 0} streak={streak} heatmapValues={skills.map(s => s.level)} 
-                  onStart={handleStart} status={status} nextStep={roadmap ? 'Continue your journey' : 'Tell us what you want to learn'} 
-                  sessionTime={Math.floor(sessionTime / 60) + 'm'} estimatedTime={roadmap?.estimatedCompletion || 'Pending'} 
-                  weakAreas={performance.weakTopics || weakAreas} mistakes={mistakesItems}
-                  selectedLanguage={selectedLanguage} setSelectedLanguage={setSelectedLanguage} userLevel={userLevel} setUserLevel={setUserLevel}
-                  lastActivity={lastActivity}
-                  isAutonomous={isAutonomous}
-                  setIsAutonomous={setIsAutonomous}
-                  t={t}
-                />
-              </div>
+      case 'dashboard': {
+        const modules = roadmap?.phases.flatMap(p => p.modules) || [];
+        const totalMod = modules.length || 1;
+        const compMod = modules.filter(m => {
+          const s = skills.find(sk => sk.name === m.title);
+          return s && s.level > 75;
+        }).length;
+        const realProgress = Math.floor((compMod / totalMod) * 100);
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-8">
+                  <DashboardView 
+                    goal={goal} setGoal={setGoal} learningData={learningData} score={score} 
+                    progress={realProgress} streak={streak} heatmapValues={skills.map(s => s.level)} 
+                    onStart={handleStart} status={status} nextStep={roadmap ? (aiDecision?.adjustmentMessage || 'Continue your journey') : 'Tell us what you want to learn'} 
+                    sessionTime={Math.floor(sessionTime / 60) + 'm'} estimatedTime={roadmap?.estimatedCompletion || 'Pending'} 
+                    weakAreas={performance.weakTopics?.length > 0 ? performance.weakTopics : weakAreas} mistakes={mistakesItems}
+                    selectedLanguage={selectedLanguage} setSelectedLanguage={setSelectedLanguage} userLevel={userLevel} setUserLevel={setUserLevel}
+                    lastActivity={lastActivity}
+                    isAutonomous={isAutonomous}
+                    setIsAutonomous={setIsAutonomous}
+                    t={t}
+                  />
+                </div>
               <div className="lg:col-span-4 space-y-10">
                 {aiDecision && (
                   <Card className="p-8 border-emerald-500/30 bg-emerald-500/5 animate-in slide-in-from-right-4">
@@ -1648,7 +1292,8 @@ export default function App() {
           </div>
         </div>
       );
-      case 'study': return <LessonView lesson={currentLesson} onComplete={handleLessonComplete} isLoading={isSystemLoading} t={t} />;
+    }
+    case 'study': return <LessonView lesson={currentLesson} onComplete={handleLessonComplete} isLoading={isSystemLoading} t={t} />;
       case 'braingit': return (
         <div className="space-y-10">
           <BraingitGraph 
@@ -1728,7 +1373,7 @@ export default function App() {
              onClick={async () => {
                setIsSystemLoading(true);
                try {
-                 const project = await geminiService.generateFinalTask(goal, skills.map(s => s.name));
+                 const project = await geminiService.generateFinalTask(goal, skills.map(s => s.name), userLevel);
                  setFinalTask(project);
                } finally {
                  setIsSystemLoading(false);
@@ -1776,128 +1421,126 @@ export default function App() {
       <div className="flex flex-col min-h-screen bg-[#020412]">
         <QuotaBanner active={aiLimitActive} t={t} />
         
-        <div className="flex flex-1">
+        <div className="flex flex-1 overflow-hidden">
           {isSystemLoading && <ThinkingOverlay agent={status === 'analyzing' ? 'Planner Agent' : 'Teacher Agent'} intent={agentIntent} t={t} />}
           
-          {/* Sidebar - Pro Vision */}
-      <aside className="w-80 border-r border-white/5 bg-[#05071a]/80 backdrop-blur-2xl p-10 flex flex-col gap-12 sticky top-0 h-screen z-50">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-4">
-             <div className="w-12 h-12 rounded-[20px] bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-2xl shadow-violet-500/20">
-              <Zap className="w-6 h-6 text-white" />
-            </div>
-            <h1 className="text-3xl font-black tracking-tighter italic text-white uppercase">SkillForge</h1>
-          </div>
-          <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.4em] pl-1">Neural Agent v2.5</p>
-        </div>
-
-        <div className="space-y-4">
-           <div className="flex items-center justify-between px-2">
-              <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">System Status</span>
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse" />
-           </div>
-           <div className="p-4 bg-white/5 rounded-2xl border border-white/5 space-y-2">
-              <div className="flex justify-between items-center text-[8px] font-black text-slate-500 uppercase tracking-tighter">
-                 <span><TranslatableText text="Sync Strength" t={t} /></span>
-                 <span>94%</span>
+          <aside className="w-80 border-r border-white/5 bg-[#05071a]/80 backdrop-blur-2xl p-10 flex flex-col gap-12 sticky top-0 h-screen z-50 overflow-y-auto">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-4">
+                 <div className="w-12 h-12 rounded-[20px] bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-2xl shadow-violet-500/20">
+                  <Zap className="w-6 h-6 text-white" />
+                </div>
+                <h1 className="text-3xl font-black tracking-tighter italic text-white uppercase">SkillForge</h1>
               </div>
-              <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
-                 <div className="h-full bg-gradient-to-r from-violet-500 to-emerald-500 rounded-full" style={{ width: '94%' }} />
+              <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.4em] pl-1">Neural Agent v2.5</p>
+            </div>
+
+            <div className="space-y-4">
+               <div className="flex items-center justify-between px-2">
+                  <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">System Status</span>
+                  <span className="flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse" />
+               </div>
+               <div className="p-4 bg-white/5 rounded-2xl border border-white/5 space-y-2">
+                  <div className="flex justify-between items-center text-[8px] font-black text-slate-500 uppercase tracking-tighter">
+                     <span><TranslatableText text="Sync Strength" t={t} /></span>
+                     <span>94%</span>
+                  </div>
+                  <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
+                     <div className="h-full bg-gradient-to-r from-violet-500 to-emerald-500 rounded-full" style={{ width: '94%' }} />
+                  </div>
+               </div>
+            </div>
+
+            <nav className="flex-1 flex flex-col gap-2 overflow-y-auto pr-2 custom-scrollbar">
+              {[
+                { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+                { id: 'study', icon: Map, label: 'Learning Path' },
+                { id: 'practice', icon: Zap, label: 'Practice Lab' },
+                { id: 'braingit', icon: GitBranch, label: 'Learning History' },
+                { id: 'interview', icon: Briefcase, label: 'Interview Prep' },
+                { id: 'certify', icon: Trophy, label: 'Certificates' },
+                { id: 'simulations', icon: Lightbulb, label: 'Projects' },
+                { id: 'portfolio', icon: FileText, label: 'Portfolio' },
+                { id: 'analytics', icon: Activity, label: 'My Progress' },
+                { id: 'mentor', icon: Bot, label: 'AI Mentor' }
+              ].map(item => (
+                <div 
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`flex items-center gap-5 px-6 py-4 rounded-2xl border transition-all cursor-pointer font-bold text-xs ${
+                    activeTab === item.id 
+                    ? 'bg-violet-600/10 border-violet-500/30 text-white shadow-xl shadow-violet-600/5' 
+                    : 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <item.icon className={`w-4 h-4 ${activeTab === item.id ? 'text-violet-400' : ''}`} />
+                  <span className="tracking-tight"><TranslatableText text={item.label} t={t} /></span>
+                </div>
+              ))}
+            </nav>
+
+            <div className="mt-auto flex flex-col gap-4">
+              <div className="p-5 bg-white/5 rounded-[32px] border border-white/5 flex items-center gap-5">
+                <div className="w-14 h-14 rounded-2xl bg-[#0a0c24] flex items-center justify-center border border-white/5 overflow-hidden relative shadow-inner">
+                    {user?.photoURL ? (
+                      <img src={user.photoURL} alt={user.displayName || ''} className="w-full h-full object-cover relative z-10" referrerPolicy="no-referrer" />
+                    ) : (
+                      <>
+                        <div className="w-full h-full bg-gradient-to-tr from-violet-500 to-emerald-500 blur-lg opacity-20 absolute" />
+                        <UserIcon className="w-6 h-6 text-white/50 relative z-10" />
+                      </>
+                    )}
+                </div>
+                <div className="flex-1 min-w-0 text-white">
+                  <p className="text-sm font-black truncate">{user?.displayName?.split(' ')[0] || 'Learner'}</p>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest"><TranslatableText text="Level" t={t} /> {level} <TranslatableText text="Resident" t={t} /></p>
+                </div>
               </div>
-           </div>
-        </div>
-
-        <nav className="flex-1 flex flex-col gap-2 overflow-y-auto pr-2 custom-scrollbar">
-          {[
-            { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-            { id: 'study', icon: Map, label: 'Learning Path' },
-            { id: 'practice', icon: Zap, label: 'Practice Lab' },
-            { id: 'braingit', icon: GitBranch, label: 'Learning History' },
-            { id: 'interview', icon: Briefcase, label: 'Interview Prep' },
-            { id: 'certify', icon: Trophy, label: 'Certificates' },
-            { id: 'simulations', icon: Lightbulb, label: 'Projects' },
-            { id: 'portfolio', icon: FileText, label: 'Portfolio' },
-            { id: 'analytics', icon: TrendingUp, label: 'My Progress' },
-            { id: 'mentor', icon: Bot, label: 'AI Mentor' }
-          ].map(item => (
-            <div 
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`flex items-center gap-5 px-6 py-4 rounded-2xl border transition-all cursor-pointer font-bold text-xs ${
-                activeTab === item.id 
-                ? 'bg-violet-600/10 border-violet-500/30 text-white shadow-xl shadow-violet-600/5' 
-                : 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-white/5'
-              }`}
-            >
-              <item.icon className={`w-4 h-4 ${activeTab === item.id ? 'text-violet-400' : ''}`} />
-              <span className="tracking-tight"><TranslatableText text={item.label} t={t} /></span>
-            </div>
-          ))}
-        </nav>
-
-        <div className="mt-auto flex flex-col gap-4">
-          <div className="p-5 bg-white/5 rounded-[32px] border border-white/5 flex items-center gap-5">
-            <div className="w-14 h-14 rounded-2xl bg-[#0a0c24] flex items-center justify-center border border-white/5 overflow-hidden relative shadow-inner">
-                {user?.photoURL ? (
-                  <img src={user.photoURL} alt={user.displayName || ''} className="w-full h-full object-cover relative z-10" referrerPolicy="no-referrer" />
-                ) : (
-                  <>
-                    <div className="w-full h-full bg-gradient-to-tr from-violet-500 to-emerald-500 blur-lg opacity-20 absolute" />
-                    <UserIcon className="w-6 h-6 text-white/50 relative z-10" />
-                  </>
-                )}
-            </div>
-            <div className="flex-1 min-w-0 text-white">
-              <p className="text-sm font-black truncate">{user?.displayName?.split(' ')[0] || 'Learner'}</p>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest"><TranslatableText text="Level" t={t} /> {level} <TranslatableText text="Resident" t={t} /></p>
-            </div>
-          </div>
-          
-          <button 
-            onClick={handleLogout}
-            className="flex items-center gap-3 px-6 py-4 rounded-2xl border border-transparent text-slate-500 hover:text-red-400 hover:bg-red-400/5 transition-all cursor-pointer font-bold text-xs"
-          >
-            <LogOut className="w-4 h-4" />
-            <span className="tracking-tight uppercase"><TranslatableText text="Disconnect" t={t} /></span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Learning Hub */}
-      <main className="flex-1 p-16 overflow-y-auto">
-        <header className="flex justify-between items-center mb-16">
-            <div className="space-y-1">
-              <h2 className="text-5xl font-black italic tracking-tighter text-white uppercase leading-none"><TranslatableText text={activeTab.replace('_', ' ')} t={t} /></h2>
-              <p className="text-slate-500 font-medium text-lg uppercase tracking-[0.2em] text-xs"><TranslatableText text="Personalized Learning Assistant" t={t} /></p>
-            </div>
-            <div className="flex items-center gap-8">
-              <div className="flex items-center gap-4 bg-orange-500/10 border border-orange-500/20 px-8 py-4 rounded-3xl group transition-all hover:bg-orange-500/20">
-                 <Flame className="w-6 h-6 text-orange-500 group-hover:scale-110 transition-transform" />
-                 <span className="text-base font-black text-orange-400">{streak} <TranslatableText text="DAY STREAK" t={t} /></span>
-              </div>
+              
               <button 
-                onClick={() => {}}
-                className="p-4 bg-white/5 border border-white/10 rounded-2xl text-slate-400 hover:text-white hover:bg-white/10 transition-all shadow-xl"
+                onClick={handleLogout}
+                className="flex items-center gap-3 px-6 py-4 rounded-2xl border border-transparent text-slate-500 hover:text-red-400 hover:bg-red-400/5 transition-all cursor-pointer font-bold text-xs"
               >
-                 <Settings className="w-6 h-6" />
+                <LogOut className="w-4 h-4" />
+                <span className="tracking-tight uppercase"><TranslatableText text="Disconnect" t={t} /></span>
               </button>
             </div>
-        </header>
+          </aside>
 
-        {renderView()}
+          <main className="flex-1 p-16 overflow-y-auto">
+            <header className="flex justify-between items-center mb-16">
+                <div className="space-y-1">
+                  <h2 className="text-5xl font-black italic tracking-tighter text-white uppercase leading-none"><TranslatableText text={activeTab.replace('_', ' ')} t={t} /></h2>
+                  <p className="text-slate-500 font-medium text-lg uppercase tracking-[0.2em] text-xs"><TranslatableText text="Personalized Learning Assistant" t={t} /></p>
+                </div>
+                <div className="flex items-center gap-8">
+                  <div className="flex items-center gap-4 bg-orange-500/10 border border-orange-500/20 px-8 py-4 rounded-3xl group transition-all hover:bg-orange-500/20">
+                     <Flame className="w-6 h-6 text-orange-500 group-hover:scale-110 transition-transform" />
+                     <span className="text-base font-black text-orange-400">{streak} <TranslatableText text="DAY STREAK" t={t} /></span>
+                  </div>
+                  <button 
+                    onClick={() => {}}
+                    className="p-4 bg-white/5 border border-white/10 rounded-2xl text-slate-400 hover:text-white hover:bg-white/10 transition-all shadow-xl"
+                  >
+                     <Settings className="w-6 h-6" />
+                  </button>
+                </div>
+            </header>
 
-        <footer className="mt-40 pt-20 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-12 opacity-30 text-[10px] font-black uppercase tracking-[0.4em] text-slate-500">
-           <div className="flex gap-16">
-            <span><TranslatableText text="Terminal Privacy" t={t} /></span>
-            <span><TranslatableText text="Security Core" t={t} /></span>
-            <span><TranslatableText text="Trace Logs" t={t} /></span>
-          </div>
-          <div>SkillForge Autonomous &copy; 2026-v2.5.0-proto</div>
-        </footer>
-      </main>
-      <ChatAssistant userId={user?.uid} goal={goal} context={`User Level: ${level}, Topic: ${goal}, Status: ${status}, Progress: ${score > 0 ? Math.min(100, Math.floor(score / 50)) : 0}%`} selectedLanguage={selectedLanguage} />
-    </div>
-    </div>
+            {renderView()}
+
+            <footer className="mt-40 pt-20 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-12 opacity-30 text-[10px] font-black uppercase tracking-[0.4em] text-slate-500">
+               <div className="flex gap-16">
+                <span><TranslatableText text="Terminal Privacy" t={t} /></span>
+                <span><TranslatableText text="Security Core" t={t} /></span>
+                <span><TranslatableText text="Trace Logs" t={t} /></span>
+              </div>
+              <div>SkillForge Autonomous &copy; 2026-v2.5.0-proto</div>
+            </footer>
+          </main>
+          <ChatAssistant userId={user?.uid} goal={goal} context={`User Level: ${level}, Topic: ${goal}, Status: ${status}, Progress: ${score > 0 ? Math.min(100, Math.floor(score / 50)) : 0}%`} selectedLanguage={selectedLanguage} />
+        </div>
+      </div>
     </ErrorBoundary>
   );
 }

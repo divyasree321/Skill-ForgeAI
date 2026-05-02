@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { FileText, Briefcase, Award, BrainCircuit, CheckCircle, ExternalLink } from 'lucide-react';
+import { Briefcase, BrainCircuit, ExternalLink } from 'lucide-react';
 import { Skill } from '../types';
 
 import { TranslatableText } from './TranslatableText';
@@ -81,7 +81,7 @@ export const ResumeBuilder: React.FC<Props> = ({ skills, goal, projects = [], us
               <h3 className="text-xl font-black text-white uppercase tracking-tight"><TranslatableText text="Verified Projects" t={t} /></h3>
             </div>
             <div className="space-y-6">
-              {['Smart Data Engine', 'Neural Hub Client', 'Legacy Core Migration'].map((proj, i) => (
+              {(projects.length > 0 ? projects : ['Smart Data Engine', 'Neural Hub Client', 'Legacy Core Migration']).map((proj, i) => (
                 <div key={i} className="group p-6 bg-white/5 rounded-2xl border border-white/5 hover:border-emerald-500/30 transition-all">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="text-lg font-black text-white group-hover:text-emerald-400 transition-colors uppercase italic"><TranslatableText text={proj} t={t} /></h4>

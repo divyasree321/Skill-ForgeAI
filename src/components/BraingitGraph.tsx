@@ -1,7 +1,6 @@
 
 import React from 'react';
-import { motion } from 'motion/react';
-import { GitCommit, GitBranch, GitMerge, RotateCcw } from 'lucide-react';
+import { GitCommit, GitBranch, RotateCcw } from 'lucide-react';
 import { MemoryCommit, MemoryBranch } from '../types';
 
 interface Props {
@@ -52,7 +51,7 @@ export const BraingitGraph: React.FC<Props> = ({ commits, branches, headCommitId
       <div className="space-y-4">
         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Commit History (Last 5)</p>
         <div className="space-y-2">
-          {commits.slice(-5).reverse().map((commit, idx) => (
+          {commits.slice(-5).reverse().map((commit) => (
             <div 
               key={commit.id} 
               className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${

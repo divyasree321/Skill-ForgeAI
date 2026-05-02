@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Rocket, Construction, Code, CheckCircle2, Trophy, ArrowRight, Zap } from 'lucide-react';
-import { apiService } from '../services/apiService';
+import { Rocket, CheckCircle2, Trophy, ArrowRight, Zap } from 'lucide-react';
+import { geminiService } from '../services/geminiService';
 
 interface SimulationTask {
   title: string;
@@ -17,7 +17,7 @@ export const SimulationMode = ({ goal, onComplete }: { goal: string; onComplete:
   const startSimulation = async () => {
     setIsLoading(true);
     try {
-      const data = await apiService.simulate(goal, 'Senior Architect');
+      const data = await geminiService.simulate(goal, 'Senior Architect');
       setTask(data);
       setProgress([]);
     } catch (e) {
