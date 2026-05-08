@@ -1,0 +1,8 @@
+{
+  "name": "Remix: SkillForge-Braingit Unified Agent",
+  "description": "An autonomous AI acquisition agent that combines personalized learning (SkillForge) with version-controlled memory (Braingit) for self-evolving skill acquisition.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": []
+}

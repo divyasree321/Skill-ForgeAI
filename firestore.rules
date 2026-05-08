@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // User Profile Validation
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.xp is number && data.xp >= 0 &&
+             data.level is number && data.level >= 0;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        // Action: Progress Update
+        // Ensure immutable fields don't change
+        incoming().uid == existing().uid &&
+        // Allow updating all profile-related fields
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'xp', 'level', 'skillLevels', 'currentGoal', 'lastUpdated', 
+          'proficiency', 'completedLessons', 'performanceData', 'name', 'email', 'uid',
+          'language', 'score', 'streak', 'totalQuestions', 'performance'
+        ])
+      );
+
+      // Chat Sessions
+      match /chats/{chatId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(chatId);
+        allow update: if isOwner(userId) && incoming().userId == userId;
+        allow delete: if isOwner(userId);
+      }
+
+      // Simulation Tasks
+      match /tasks/{taskId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId);
+        allow update: if isOwner(userId) && incoming().userId == userId;
+        allow delete: if isOwner(userId);
+      }
+
+      // Braingit Commits
+      match /commits/{commitId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(commitId);
+        allow update, delete: if false; // Commits are immutable
+      }
+
+      // Braingit Branches
+      match /branches/{branchId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(branchId);
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
