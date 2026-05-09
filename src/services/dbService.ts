@@ -26,7 +26,7 @@ export const dbService = {
           lastUpdated: data.lastUpdated?.toDate?.()?.toISOString() || data.lastUpdated
         };
       }
-      return { xp: 0, level: 1, name: "Learner", uid: userId };
+      return { xp: 0, level: 1, name: "Learner", userId: userId };
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, path);
     }

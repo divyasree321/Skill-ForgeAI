@@ -789,6 +789,7 @@ export default function App() {
   const [, setActiveAgent] = useState<AgentType>('System');
   const [agentIntent, setAgentIntent] = useState('System ready. Enter a topic to begin.');
   const [isAutonomous, setIsAutonomous] = useState(true);
+  const [levelUpSuggestion, setLevelUpSuggestion] = useState<string | null>(null);
   const [performance, setPerformance] = useState<any>({ accuracy: 0, speed: 'calculating', weakTopics: [], strengths: [] });
   const [aiDecision, setAiDecision] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>({ weaknesses: [], strengths: [], learningSpeed: 'Steady' });
@@ -1031,8 +1032,24 @@ export default function App() {
 
       const decision = await geminiService.decideStrategy(perfAnalysis, userProfile, goal);
       setAiDecision(decision);
-      addLog('Agent', `Decision made: ${decision.adjustmentMessage}`);
+      addLog('Improvement', `Analyzing performance data. Decision: ${decision.strategy}`);
+      addLog('Planner', `Adjusting next instructional vector: ${decision.nextStepAction}`);
       setAgentIntent(`Strategy: ${decision.strategy}. Action: ${decision.nextStepAction}`);
+
+      // Level Up suggestion check
+      if (perfAnalysis.accuracy > 0.9 && userLevel !== 'Advanced') {
+        const nextLevelMap: any = { 'Beginner': 'Intermediate', 'Intermediate': 'Advanced' };
+        const suggestion = `Mastery detected. Suggesting transition to ${nextLevelMap[userLevel || 'Beginner']} trajectory.`;
+        setLevelUpSuggestion(suggestion);
+        addLog('Evaluator', suggestion);
+      }
+
+      // Handle Roadmap Revision if suggested
+      if (decision.revisedTopics && decision.revisedTopics.length > 0) {
+        addLog('Planner', 'Revising roadmap based on performance gaps...');
+        const newRoadmap = await geminiService.generateRoadmap(goal, skills, userLevel || 'Beginner', selectedLanguage, `Incorporate: ${decision.revisedTopics.join(', ')}`);
+        setRoadmap(newRoadmap);
+      }
 
       // Autonomous Action Trigger
       if (isAutonomous) {
@@ -1115,6 +1132,7 @@ export default function App() {
           performanceData: [...currentState.performanceData, { 
             topic: currentModule.title, 
             score: evaluation.score, 
+            weakTopics: evaluation.weakTopics || [],
             date: new Date().toISOString() 
           }]
         });
@@ -1239,6 +1257,27 @@ export default function App() {
                   />
                 </div>
               <div className="lg:col-span-4 space-y-10">
+                {levelUpSuggestion && (
+                  <Card className="p-8 border-violet-500/30 bg-violet-600/10 animate-pulse">
+                    <div className="flex items-center gap-3 mb-2 text-violet-400">
+                      <Zap className="w-5 h-5" />
+                      <h4 className="text-[10px] font-black uppercase tracking-widest"><TranslatableText text="Recommended Level Up" t={t} /></h4>
+                    </div>
+                    <p className="text-white text-xs font-bold leading-tight"><TranslatableText text={levelUpSuggestion} t={t} /></p>
+                    <button 
+                      onClick={() => {
+                        const levels: any = { 'Beginner': 'Intermediate', 'Intermediate': 'Advanced' };
+                        setUserLevel(levels[userLevel || 'Beginner']);
+                        setLevelUpSuggestion(null);
+                        handleStart(); // Re-plan course
+                      }}
+                      className="mt-4 w-full bg-violet-500 py-2 rounded-xl text-[10px] font-black uppercase"
+                    >
+                      <TranslatableText text="Accept New Trajectory" t={t} />
+                    </button>
+                  </Card>
+                )}
+
                 {aiDecision && (
                   <Card className="p-8 border-emerald-500/30 bg-emerald-500/5 animate-in slide-in-from-right-4">
                     <div className="flex items-center gap-3 mb-4 text-emerald-400">
