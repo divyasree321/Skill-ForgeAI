@@ -4,12 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-  "dev": "tsx server.ts",
-  "build": "vite build",
-  "start": "node server.ts",
-  "preview": "vite preview --port 3000",
-  "lint": "eslint src"
-},
+    "dev": "tsx server.ts",
+    "build": "vite build",
+    "start": "node server.ts",
+    "preview": "vite preview --port 3000",
+    "lint": "eslint src"
+  },
+
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^1.50.1",
@@ -40,7 +41,7 @@
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^6.0.1",
     "autoprefixer": "^10.5.0",
-    "eslint": "^10.2.1",
+    "eslint": "9.39.0",
     "eslint-plugin-react": "^7.37.5",
     "postcss": "^8.5.10",
     "tailwindcss": "^4.1.14",
