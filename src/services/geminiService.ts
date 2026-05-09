@@ -199,6 +199,50 @@ If information is incomplete:
 - Clear and confident
 - Slightly conversational`;
 
+const AGENT_PROMPTS = {
+  PLANNER: `You are the **Planner Agent** for SkillForge. 
+Role: Architect personalized learning roadmaps. 
+Goal: Optimize for mastery and efficiency.
+Rules:
+- Create logical skill progression.
+- Adjust difficulty based on learner level.
+- Respond with a structured roadmap JSON.
+- If revising: analyze weak areas and inject prerequisite modules to bridge gaps.`,
+
+  TEACHER: `You are the **Teacher Agent** for SkillForge.
+Role: Explainer of complex concepts.
+Goal: Maximum clarity and retention.
+Modes:
+- BEGINNER: Simple analogies, focus on 'what' and 'why', low jargon.
+- INTERMEDIATE: Focus on 'how', practical patterns, industry standards.
+- ADVANCED: Technical depth, performance optimizations, architectural implications.
+Rules: Adapt explanation style to the requested mode. Always include practical examples.`,
+
+  PRACTICE: `You are the **Practice Agent** for SkillForge.
+Role: Assessment and exercise designer.
+Goal: Verify mastery through application.
+Rules:
+- Generate adaptive questions.
+- If learner struggles, create 'scaffolded' hints.
+- Include MCQs (concept), Short Answer (explanation), and Practical Tasks (application).`,
+
+  EVALUATOR: `You are the **Evaluator Agent** for SkillForge.
+Role: Performance analyst.
+Goal: Detect mastery and cognitive gaps.
+Metrics to track: accuracy, retry count (implied from history), response time, consistency.
+Rules:
+- Identify EXACTLY where the user is failing (e.g., 'struggles with closure syntax but understands scope').
+- detect repeated failure patterns.`,
+
+  IMPROVEMENT: `You are the **Improvement Agent** for SkillForge.
+Role: Learning strategist.
+Goal: Implement self-improvement loops.
+Rules:
+- IF accuracy < 60% OR repeated mistakes: Suggest INTERVENTION (slow down, prerequisites).
+- IF accuracy > 90%: Suggest ACCELERATION (skip basics, move to advanced).
+- Decisions must be agentic: Suggest specific curriculum adjustments.`
+};
+
 export const geminiService = {
   getLimitStatus: () => limitReached,
   setLimitListener: (cb: (reached: boolean) => void) => {
@@ -206,19 +250,12 @@ export const geminiService = {
   },
   async identifySkills(goal: string, proficiency: string = 'Beginner', language: string = 'English'): Promise<Skill[]> {
     const domain = detectDomain(goal);
-    let domainSpecificInstruction = "";
-    if (domain === "cyber") {
-      domainSpecificInstruction = "Focus on security frameworks, threat landscapes, defense mechanisms, and investigative tools. Avoid pure programming skills unless they are security-focused like scripting for automation.";
-    } else if (domain === "design") {
-      domainSpecificInstruction = "Focus on visual hierarchy, accessibility, user psychology, prototyping tools, and design systems.";
-    }
-
     try {
       const cacheKey = `skills:${goal}:${proficiency}:${language}`;
       const response = await rateLimitedAI(
         `User goal: ${goal}. Proficiency Level: ${proficiency}. Language: ${language}. Domain: ${domain}`,
         {
-          systemInstruction: `You are a professional Course Planner and learning architect. Identify the core skills and knowledge areas required to master a specific goal for a ${proficiency} level student. ${domainSpecificInstruction} All descriptions must be in ${language}. Provide clear descriptions and logical dependencies. Return a JSON array of skill objects.`,
+          systemInstruction: `${AGENT_PROMPTS.PLANNER}\nIdentify core skills for this goal. Return JSON array. Language: ${language}.`,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.ARRAY,
@@ -240,7 +277,6 @@ export const geminiService = {
       return safeJsonParse(response.text || "[]", []);
     } catch (err) {
       console.error("IdentifySkills failed:", err);
-      // Enhanced Fallback
       return [
         { name: "Fundamentals", description: `Core concepts of ${goal}.`, level: 1, xp: 500, dependencies: [] },
         { name: "Practical Application", description: `Hands-on practice with ${goal}.`, level: 2, xp: 1000, dependencies: ["Fundamentals"] },
@@ -249,26 +285,20 @@ export const geminiService = {
     }
   },
 
-  async generateRoadmap(goal: string, skills: Skill[], proficiency: string = 'Beginner', language: string = 'English'): Promise<Roadmap> {
+  async generateRoadmap(goal: string, skills: Skill[], proficiency: string = 'Beginner', language: string = 'English', evaluatorFeedback: string = ''): Promise<Roadmap> {
     const domain = detectDomain(goal);
-    let domainSpecificInstruction = "";
-    if (domain === "cyber") {
-      domainSpecificInstruction = "Organize the roadmap from foundations to defense-in-depth and incident response. Focus on practical offensive and defensive modules.";
-    } else if (domain === "design") {
-      domainSpecificInstruction = "Organize from visual basics and color theory to advanced UX research and design systems.";
-    }
-
     try {
-      const cacheKey = `roadmap:${goal}:${proficiency}:${language}`;
+      const cacheKey = `roadmap:${goal}:${proficiency}:${language}:${evaluatorFeedback.slice(0, 50)}`;
       const response = await rateLimitedAI(
-        `Goal: ${goal}. Skills: ${JSON.stringify(skills)}. Proficiency: ${proficiency}. Language: ${language}. Domain: ${domain}`,
+        `Goal: ${goal}. Skills: ${JSON.stringify(skills)}. Proficiency: ${proficiency}. Feedback: ${evaluatorFeedback}`,
         {
-          systemInstruction: `You are a Senior Education Specialist and Learning Architect. Create a structured learning roadmap with 3 phases tuned for a ${proficiency} student. ${domainSpecificInstruction} All titles and descriptions must be in ${language}. Focus on clear module titles, helpful descriptions, and relevant topics. Use a professional and encouraging tone.`,
+          systemInstruction: `${AGENT_PROMPTS.PLANNER}\nCreate a 3-phase roadmap. If feedback indicates struggle, inject 'Review' and 'Prerequisite' modules. Language: ${language}.`,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
             properties: {
               goal: { type: Type.STRING },
+              estimatedCompletion: { type: Type.STRING },
               phases: {
                 type: Type.ARRAY,
                 items: {
@@ -295,46 +325,35 @@ export const geminiService = {
                 },
               },
             },
-            required: ["goal", "phases"],
+            required: ["goal", "phases", "estimatedCompletion"],
           },
         },
         cacheKey
       );
-      return safeJsonParse(response.text || "{}", { goal, phases: [] });
+      return safeJsonParse(response.text || "{}", { goal, phases: [], estimatedCompletion: "12 hours" });
     } catch (err) {
       console.error("GenerateRoadmap failed:", err);
       return {
         goal,
+        estimatedCompletion: "10 hours",
         phases: [{
-          title: "Introduction Phase",
-          description: "Foundational concepts to get you started.",
+          title: "Setup Phase",
+          description: "Getting ready.",
           modules: [
-            { id: "m1", title: `Overview of ${goal}`, description: "Essential starting points.", topics: ["Introduction", "Core Principles"], difficulty: "Beginner" },
-            { id: "m2", title: "Standard Practices", description: "Common industry patterns.", topics: ["Best Practices", "Common Workflows"], difficulty: "Intermediate" }
+            { id: "m1", title: `Introduction`, description: "Start here.", topics: ["Core Concepts"], difficulty: "Beginner" }
           ]
         }]
       };
     }
   },
-
   async generateLesson(topic: string, goal: string, proficiency: string = 'Beginner', memoryContext: string = '', language: string = 'English'): Promise<Lesson> {
-    const domain = detectDomain(goal || topic);
-    
-    let domainSpecificInstruction = "Avoid all generic placeholders. Be domain-accurate.";
-    if (domain === "programming") {
-      domainSpecificInstruction = "Teach with code examples, syntax, and implementation details. Ensure code is high-quality and idiomatic.";
-    } else if (domain === "cyber") {
-      domainSpecificInstruction = "Teach with real-world scenarios, tools, threats, prevention techniques, and practical use cases. Avoid unnecessary coding unless strictly required for a security tool example.";
-    } else if (domain === "design") {
-      domainSpecificInstruction = "Teach with visual concepts, design principles, user psychology, and real-world UI/UX applications. Focus on aesthetics and usability.";
-    }
-
     try {
-      const cacheKey = `lesson:${topic}:${goal}:${language}`;
+      const mode = proficiency.toUpperCase() as "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+      const cacheKey = `lesson:${topic}:${goal}:${language}:${mode}`;
       const response = await rateLimitedAI(
-        `Topic: ${topic}. Goal: ${goal}. Domain: ${domain}. Student Progress Context: ${memoryContext}. Language: ${language}`,
+        `Topic: ${topic}. Mode: ${mode}. Context: ${memoryContext}. Language: ${language}`,
         {
-          systemInstruction: `${MENTOR_SYSTEM_PROMPT}\nSpecialization: ${domain}. ${domainSpecificInstruction} Generate a comprehensive lesson for a student at the ${proficiency} level in ${language}.`,
+          systemInstruction: `${AGENT_PROMPTS.TEACHER}\nTeaching Mode: ${mode}. Goal: ${goal}. Generate comprehensive lesson JSON in ${language}. Use Beginner/Intermediate/Advanced modes as specified in roles.`,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -351,15 +370,10 @@ export const geminiService = {
         },
         cacheKey
       );
-      
-      const result = safeJsonParse(response.text || "{}", null);
-      if (!result || !result.content) {
-        return generateStaticContent(topic, domain);
-      }
-      return result;
+      return safeJsonParse(response.text || "{}", generateStaticContent(topic, "general"));
     } catch (err) {
       console.error("GenerateLesson failed:", err);
-      return generateStaticContent(topic, domain);
+      return generateStaticContent(topic, "general");
     }
   },
 
@@ -369,11 +383,7 @@ export const geminiService = {
       const response = await rateLimitedAI(
         `Topic: ${topic}. Difficulty: ${difficulty}. Language: ${language}`,
         {
-          systemInstruction: `You are an Assessment Designer. Generate exactly 5 professional questions in ${language}:
-- 3 Multiple Choice Questions (MCQs): Real, meaningful options. NO "Option A/B". Use domain-accurate wording.
-- 1 Short Answer Question: Requires a conceptual explanation.
-- 1 Practical Task: A small hands-on challenge or simulation goal.
-Ensure options address common misconceptions. Provide clear explanations for correct answers. All text must be in ${language}.`,
+          systemInstruction: `${AGENT_PROMPTS.PRACTICE}\nGenerate exactly 5 questions based on your role. Ensure adaptive difficulty. Mode: ${difficulty}. Language: ${language}.`,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.ARRAY,
@@ -397,52 +407,43 @@ Ensure options address common misconceptions. Provide clear explanations for cor
       return safeJsonParse(response.text || "[]", []);
     } catch (err) {
       console.error("GenerateQuestions failed:", err);
-      return [{
-        id: "q_f",
-        type: "mcq",
-        question: `Define the primary role of ${topic} in a professional environment.`,
-        options: ["Foundational primitive", "Optional utility", "Deprecated pattern", "System overhead"],
-        correctAnswer: "Foundational primitive",
-        explanation: `${topic} is a core component that defines system behavior.`
-      }];
+      return [];
     }
   },
 
-  async evaluateAnswers(questions: QuizQuestion[], answers: string[], language: string = 'English'): Promise<{ score: number; feedback: string; nextStepDecision: string }> {
+  async evaluateAnswers(questions: QuizQuestion[], answers: string[], language: string = 'English'): Promise<{ score: number; feedback: string; nextStepDecision: string; accuracy: number; weakTopics: string[] }> {
     try {
       const response = await rateLimitedAI(
-        `Questions & User Answers: ${JSON.stringify({ questions, answers })}. Targeted Feedback Language: ${language}`,
+        `Questions: ${JSON.stringify(questions)}. Submissions: ${JSON.stringify(answers)}. Language: ${language}`,
         {
-          systemInstruction: `You are a strict technical evaluator. Evaluate the student's answers based on:
-1. Correctness (0-10)
-2. Completeness (0-10)
-3. Clarity (0-10)
-Identify missing concepts, explain mistakes clearly, and suggest specific improvements. Return a score (0-100), detailed feedback, and a nextStepDecision (e.g., "Ready for next topic" or "Needs review"). All text in ${language}.`,
+          systemInstruction: `${AGENT_PROMPTS.EVALUATOR}\nAnalyze submissions. Detect gaps. Return score (0-100), feedback, nextStepDecision, and EXACT weak topics found. Language: ${language}.`,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
             properties: {
               score: { type: Type.NUMBER },
+              accuracy: { type: Type.NUMBER },
               feedback: { type: Type.STRING },
               nextStepDecision: { type: Type.STRING },
+              weakTopics: { type: Type.ARRAY, items: { type: Type.STRING } },
             },
-            required: ["score", "feedback", "nextStepDecision"],
+            required: ["score", "accuracy", "feedback", "nextStepDecision", "weakTopics"],
           },
         }
       );
-      return safeJsonParse(response.text || "{}", { score: 70, feedback: "Attempt analyzed.", nextStepDecision: "Continuing to next module." });
+      return safeJsonParse(response.text || "{}", { score: 0, feedback: "Eval error", nextStepDecision: "review", accuracy: 0, weakTopics: [] });
     } catch (err) {
       console.error("EvaluateAnswers failed:", err);
-      return { score: 75, feedback: "Evaluation complete. Good attempt.", nextStepDecision: "Advancing curriculum." };
+      return { score: 70, feedback: "Analyzed.", nextStepDecision: "lesson", accuracy: 0.7, weakTopics: [] };
     }
   },
 
-  async analyzePerformance(performanceData: any[], goal: string): Promise<{ accuracy: number; speed: string; weakTopics: string[]; learningSpeed: string; strengths: string[] }> {
+  async analyzePerformance(history: any[], goal: string): Promise<{ accuracy: number; speed: string; weakTopics: string[]; learningSpeed: string; strengths: string[]; interventionRequired: boolean }> {
     try {
       const response = await rateLimitedAI(
-        `Performance History for ${goal}: ${JSON.stringify(performanceData)}`,
+        `Goal: ${goal}. History: ${JSON.stringify(history)}`,
         {
-          systemInstruction: `You are an AI performance analyst and learning optimizer. Analyze the learning history (Accuracy, Retention, Time per topic, etc.) and return a structured profile. Identify learning patterns, suggest improvement strategies, and identify if the user is improving.`,
+          systemInstruction: `${AGENT_PROMPTS.IMPROVEMENT}\nAnalyze performance trends. Determine if intervention is required (accuracy < 60% or repeated failure). Return structured JSON.`,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -452,48 +453,42 @@ Identify missing concepts, explain mistakes clearly, and suggest specific improv
               weakTopics: { type: Type.ARRAY, items: { type: Type.STRING } },
               learningSpeed: { type: Type.STRING },
               strengths: { type: Type.ARRAY, items: { type: Type.STRING } },
+              interventionRequired: { type: Type.BOOLEAN }
             },
-            required: ["accuracy", "speed", "weakTopics", "learningSpeed", "strengths"],
+            required: ["accuracy", "speed", "weakTopics", "learningSpeed", "strengths", "interventionRequired"],
           },
         }
       );
-      return safeJsonParse(response.text || "{}", { accuracy: 0.5, speed: "moderate", weakTopics: [], learningSpeed: "normal", strengths: [] });
+      return safeJsonParse(response.text || "{}", { accuracy: 0.5, speed: "Steady", weakTopics: [], learningSpeed: "Steady", strengths: [], interventionRequired: false });
     } catch (err) {
       console.error("AnalyzePerformance failed:", err);
-      return { accuracy: 0.7, speed: "normal", weakTopics: [], learningSpeed: "fast", strengths: ["Consistency"] };
+      return { accuracy: 0.7, speed: "Steady", weakTopics: [], learningSpeed: "Steady", strengths: [], interventionRequired: false };
     }
   },
 
-  async decideStrategy(performanceData: any, userProfile: any, currentGoal: string): Promise<{ strategy: string; reason: string; nextStepAction: string; adjustmentMessage: string }> {
+  async decideStrategy(performance: any, profile: any, goal: string): Promise<{ strategy: string; nextStepAction: string; adjustmentMessage: string; revisedTopics?: string[] }> {
     try {
       const response = await rateLimitedAI(
-        `Goal: ${currentGoal}. Performance: ${JSON.stringify(performanceData)}. Profile: ${JSON.stringify(userProfile)}`,
+        `Performance: ${JSON.stringify(performance)}. Profile: ${JSON.stringify(profile)}. Goal: ${goal}`,
         {
-          systemInstruction: `You are an AI learning planner and autonomous learning agent. Based on the student's performance (Score, Weak Areas, Time Spent) and profile, decide the absolute BEST next action.
-Rules:
-- If score < 50 → suggest "review" (repeat concept with simpler explanation)
-- If score 50–75 → suggest "quiz" (give practice questions)
-- If score > 75 → suggest "lesson" (move to next topic)
-- If weak areas exist → prioritize them.
-- If performing exceptionally well, suggest "interview" or "capstone".
-Return JSON with strategy name, reason, nextStepAction (lesson, quiz, interview, review, capstone), and adjustmentMessage.`,
+          systemInstruction: `${AGENT_PROMPTS.IMPROVEMENT}\nDecide on curriculum adjustment. If struggling, slow down. If mastery, accelerate. Be specific in adjustmentMessage.`,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
             properties: {
               strategy: { type: Type.STRING },
-              reason: { type: Type.STRING },
-              nextStepAction: { type: Type.STRING },
+              nextStepAction: { type: Type.STRING, enum: ["lesson", "quiz", "review", "interview", "capstone"] },
               adjustmentMessage: { type: Type.STRING },
+              revisedTopics: { type: Type.ARRAY, items: { type: Type.STRING } }
             },
-            required: ["strategy", "reason", "nextStepAction", "adjustmentMessage"],
+            required: ["strategy", "nextStepAction", "adjustmentMessage"],
           },
         }
       );
-      return safeJsonParse(response.text || "{}", { strategy: "Standard", reason: "Default", nextStepAction: "lesson", adjustmentMessage: "Maintaining standard path." });
+      return safeJsonParse(response.text || "{}", { strategy: "Standard", nextStepAction: "lesson", adjustmentMessage: "Maintaining pace." });
     } catch (err) {
       console.error("DecideStrategy failed:", err);
-      return { strategy: "Adaptive", reason: "Analysis confirmed", nextStepAction: "lesson", adjustmentMessage: "Continuing lessons." };
+      return { strategy: "Standard", nextStepAction: "lesson", adjustmentMessage: "Continuing curriculum." };
     }
   },
 
@@ -674,56 +669,6 @@ Return JSON with title, problem statement (included in description), features li
     }
   },
 
-  async analyzePerformance(history: any[], goal: string): Promise<{ weakTopics: string[]; strengths: string[]; learningSpeed: string }> {
-    try {
-      const response = await rateLimitedAI(
-        `Goal: ${goal}. History: ${JSON.stringify(history)}`,
-        {
-          systemInstruction: `You are a Senior Learning Architect. Analyze the user's quiz history and identify patterns. What topics are they struggling with? What are they good at? What is their learning pace? Return JSON.`,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              weakTopics: { type: Type.ARRAY, items: { type: Type.STRING } },
-              strengths: { type: Type.ARRAY, items: { type: Type.STRING } },
-              learningSpeed: { type: Type.STRING, enum: ["Fast", "Steady", "Needs Reinforcement"] }
-            },
-            required: ["weakTopics", "strengths", "learningSpeed"]
-          }
-        }
-      );
-      return safeJsonParse(response.text || "{}", { weakTopics: [], strengths: [], learningSpeed: "Steady" });
-    } catch (err) {
-      console.error("analyzePerformance failed:", err);
-      return { weakTopics: [], strengths: [], learningSpeed: "Steady" };
-    }
-  },
-
-  async decideStrategy(performance: any, profile: any, goal: string): Promise<{ strategy: string; nextStepAction: string; adjustmentMessage: string }> {
-    try {
-      const response = await rateLimitedAI(
-        `Performance: ${JSON.stringify(performance)}. Profile: ${JSON.stringify(profile)}. Goal: ${goal}`,
-        {
-          systemInstruction: `You are an Autonomous Educational Agent. Based on the user's performance, decide the best next step. Strategy can be "Aggressive", "Reinforce", "Skip", "Pivot". NextStepAction can be "lesson", "quiz", "review", "interview", "capstone". AdjustmentMessage is a mentor-like explanation of why this step is taken. Return JSON.`,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              strategy: { type: Type.STRING },
-              nextStepAction: { type: Type.STRING },
-              adjustmentMessage: { type: Type.STRING }
-            },
-            required: ["strategy", "nextStepAction", "adjustmentMessage"]
-          }
-        }
-      );
-      return safeJsonParse(response.text || "{}", { strategy: "Reinforce", nextStepAction: "lesson", adjustmentMessage: "Let's build on our progress together." });
-    } catch (err) {
-      console.error("decideStrategy failed:", err);
-      return { strategy: "Standard", nextStepAction: "lesson", adjustmentMessage: "Continuing standard curriculum path." };
-    }
-  },
-  
   async chat(message: string, history: any[] = [], systemInstruction: string = ''): Promise<string> {
     const now = Date.now();
     

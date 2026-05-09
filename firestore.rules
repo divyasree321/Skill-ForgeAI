@@ -1,14 +1,18 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny
+    // 0. Global Safety Net
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper functions
+    // Phase 3: Primitive Definitions
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -27,57 +31,103 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // User Profile Validation
+    // Validation Blueprints
     function isValidUser(data) {
-      return data.uid == request.auth.uid &&
-             data.xp is number && data.xp >= 0 &&
-             data.level is number && data.level >= 0;
+      return data.keys().hasAll(['userId', 'xp', 'level']) 
+        && data.userId == request.auth.uid
+        && data.xp is int && data.xp >= 0
+        && data.level is int && data.level >= 1
+        && (!data.keys().contains('weaknesses') || data.weaknesses is list)
+        && (!data.keys().contains('strengths') || data.strengths is list)
+        && (!data.keys().contains('learningSpeed') || data.learningSpeed is string)
+        && (!data.keys().contains('name') || data.name is string)
+        && data.keys().size() <= 15; // Prevent shadow fields
     }
 
+    function isValidChatSession(data) {
+      return data.keys().hasAll(['userId', 'messages', 'lastUpdated'])
+        && data.userId == request.auth.uid
+        && data.messages is list
+        && data.messages.size() <= 100
+        && (data.messages.size() == 0 || (data.messages[0].role in ['user', 'assistant'] && data.messages[0].content is string))
+        && data.lastUpdated == request.time;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['userId', 'title', 'status', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() <= 500
+        && data.status in ['pending', 'completed']
+        && data.createdAt == request.time;
+    }
+
+    function isValidCommit(data) {
+      return data.keys().hasAll(['message', 'timestamp', 'state'])
+        && data.message is string && data.message.size() <= 1000
+        && data.timestamp is string
+        && data.state is map
+        && (!data.keys().contains('parentId') || data.parentId == null || data.parentId is string);
+    }
+
+    function isValidBranch(data) {
+      return data.keys().hasAll(['name', 'headCommitId'])
+        && data.name is string && data.name.size() <= 128
+        && data.headCommitId is string;
+    }
+
+    // 1. Users Collection
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidUser(incoming());
-      allow update: if isOwner(userId) && isValidUser(incoming()) && (
-        // Action: Progress Update
-        // Ensure immutable fields don't change
-        incoming().uid == existing().uid &&
-        // Allow updating all profile-related fields
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'xp', 'level', 'skillLevels', 'currentGoal', 'lastUpdated', 
-          'proficiency', 'completedLessons', 'performanceData', 'name', 'email', 'uid',
-          'language', 'score', 'streak', 'totalQuestions', 'performance'
-        ])
-      );
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId) && isValidUser(incoming());
+      allow update: if isVerified() && isOwner(userId) && isValidUser(incoming())
+        && (incoming().userId == existing().userId || !incoming().keys().contains('userId'))
+        && (
+          // Action: Progress Update
+          incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'level', 'lastUpdated', 'weaknesses', 'strengths', 'learningSpeed', 'name', 'lastActivity', 'userId'])
+        );
 
-      // Chat Sessions
+      // 2. Chats Subcollection
       match /chats/{chatId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(chatId);
-        allow update: if isOwner(userId) && incoming().userId == userId;
-        allow delete: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isVerified() && isValidId(chatId) && isOwner(userId) && isValidChatSession(incoming());
+        allow update: if isVerified() && isOwner(userId) && isValidChatSession(incoming())
+          && (
+            // Action: Append Messages
+            incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'lastUpdated'])
+          );
       }
 
-      // Simulation Tasks
+      // 3. Tasks Subcollection
       match /tasks/{taskId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(taskId);
-        allow update: if isOwner(userId) && incoming().userId == userId;
-        allow delete: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isVerified() && isValidId(taskId) && isOwner(userId) && isValidTask(incoming())
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() && isOwner(userId) && isValidTask(incoming())
+          && (
+            // Action: Update Status
+            incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          );
       }
 
-      // Braingit Commits
+      // 4. Commits Subcollection
       match /commits/{commitId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(commitId);
-        allow update, delete: if false; // Commits are immutable
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isVerified() && isValidId(commitId) && isOwner(userId) && isValidCommit(incoming());
       }
 
-      // Braingit Branches
+      // 5. Branches Subcollection
       match /branches/{branchId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(branchId);
-        allow update: if isOwner(userId);
-        allow delete: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isVerified() && isValidId(branchId) && isOwner(userId) && isValidBranch(incoming());
+        allow update: if isVerified() && isOwner(userId)
+          && (
+            // Action: Point to Head
+            incoming().diff(existing()).affectedKeys().hasOnly(['headCommitId'])
+          );
       }
     }
   }
